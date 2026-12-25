@@ -18,11 +18,16 @@ from database import (
 )
 
 logger = logging.getLogger(__name__)
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 
 def create_app(db_path: Optional[str] = None) -> Flask:
     """Application factory so tests can inject an isolated SQLite database."""
-    app = Flask(__name__)
+    app = Flask(
+        __name__,
+        template_folder=os.path.join(BASE_DIR, "templates"),
+        static_folder=os.path.join(BASE_DIR, "static"),
+    )
     app.config["DATABASE"] = db_path or DEFAULT_DB_PATH
     app.json.sort_keys = False
 
