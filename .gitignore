@@ -1,0 +1,22 @@
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Flask instance data (auto-created with sample data on startup)
+instance/*.db
+instance/*.db-journal
+instance/*.db-wal
+instance/*.db-shm
+
+# Environment / IDE / OS
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

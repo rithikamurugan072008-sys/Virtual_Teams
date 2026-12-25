@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeamPulse – Team Availability Tracker</title>
+  <meta
+    name="description"
+    content="Real-time team availability and collaboration dashboard built with Python Flask, SQLite, HTML, CSS, and JavaScript."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}"
+  />
+</head>
+<body>
+  <!-- Sticky Navigation Bar -->
+  <header class="navbar" id="top">
+    <div class="container navbar-inner">
+      <a href="#top" class="brand" aria-label="TeamPulse Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 7-4-14-3 7H2" />
+          </svg>
+        </span>
+        <span class="brand-text">TeamPulse</span>
+      </a>
+
+      <div class="nav-right">
+        <div class="nav-live-pill" aria-live="polite">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="navAvailableSummary">0 / 0 Members Available</span>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-ghost"
+          id="refreshBtn"
+          title="Refresh team availability from database"
+          aria-label="Refresh team availability"
+        >
+          <svg class="icon-sm" id="refreshIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span class="btn-label">Refresh</span>
+        </button>
+
+        <button
+          type="button"
+          class="mobile-menu-btn"
+          id="mobileMenuBtn"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="mobileDrawer"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Compact Mobile Drawer -->
+    <div class="mobile-drawer" id="mobileDrawer" hidden>
+      <div class="container mobile-drawer-inner">
+        <a href="#stats" class="mobile-nav-link">Overview</a>
+        <a href="#team" class="mobile-nav-link">Team Directory</a>
+        <a href="#architecture" class="mobile-nav-link">API &amp; Architecture</a>
+        <button type="button" class="btn btn-primary btn-sm" id="mobileRefreshBtn">
+          Sync with Server
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero / Header Section -->
+    <section class="hero">
+      <div class="hero-glow hero-glow-1" aria-hidden="true"></div>
+      <div class="hero-glow hero-glow-2" aria-hidden="true"></div>
+
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="hero-eyebrow">
+            <span aria-hidden="true">👥</span>
+            <span>Team Availability</span>
+          </div>
+
+          <h1 class="hero-title">TeamPulse</h1>
+          <p class="hero-lead">
+            Know who's available and ready to collaborate.
+          </p>
+          <p class="hero-subtitle">
+            Real-time team availability and collaboration dashboard
+          </p>
+
+          <!-- Prominent Dynamic Availability Banner -->
+          <div class="hero-status-bar" role="status" aria-live="polite">
+            <div class="hero-status-top">
+              <div class="hero-status-main">
+                <span class="pulse-indicator" aria-hidden="true"></span>
+                <span class="hero-status-count" id="heroAvailableCount">0 / 0 Members Available</span>
+              </div>
+              <span class="hero-status-rate" id="heroAvailabilityRate">0% Availability</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="heroProgressFill" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-media">
+          <div class="hero-illustration-frame">
+            <img
+              src="{{ url_for('static', filename='images/hero-team.png') }}"
+              alt="Team of developers collaborating with real-time availability indicators"
+              class="hero-illustration"
+              id="heroIllustration"
+            />
+            <!-- Graceful Inline SVG Fallback if Hero Image Fails -->
+            <div class="hero-fallback" id="heroFallback" hidden aria-hidden="true">
+              <svg viewBox="0 0 420 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="24" y="24" width="372" height="212" rx="18" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+                <rect x="48" y="54" width="144" height="72" rx="12" fill="rgba(255,255,255,0.16)"/>
+                <circle cx="80" cy="90" r="18" fill="#A5B4FC"/>
+                <circle cx="94" cy="102" r="6" fill="#10B981" stroke="#312E81" stroke-width="2"/>
+                <rect x="110" y="78" width="64" height="9" rx="4.5" fill="rgba(255,255,255,0.85)"/>
+                <rect x="110" y="95" width="46" height="7" rx="3.5" fill="rgba(255,255,255,0.45)"/>
+                <rect x="212" y="54" width="160" height="72" rx="12" fill="rgba(255,255,255,0.16)"/>
+                <circle cx="244" cy="90" r="18" fill="#C4B5FD"/>
+                <circle cx="258" cy="102" r="6" fill="#10B981" stroke="#312E81" stroke-width="2"/>
+                <rect x="274" y="78" width="76" height="9" rx="4.5" fill="rgba(255,255,255,0.85)"/>
+                <rect x="274" y="95" width="54" height="7" rx="3.5" fill="rgba(255,255,255,0.45)"/>
+                <rect x="48" y="146" width="324" height="66" rx="12" fill="rgba(255,255,255,0.1)"/>
+                <circle cx="82" cy="179" r="16" fill="#93C5FD"/>
+                <circle cx="116" cy="179" r="16" fill="#6EE7B7"/>
+                <circle cx="150" cy="179" r="16" fill="#FCD34D"/>
+                <rect x="188" y="168" width="154" height="10" rx="5" fill="rgba(255,255,255,0.75)"/>
+                <rect x="188" y="186" width="110" height="8" rx="4" fill="rgba(16,185,129,0.75)"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top Statistics Cards -->
+    <section class="stats-section" id="stats" aria-label="Team Availability Statistics">
+      <div class="container">
+        <div class="stats-grid">
+          <article class="stat-card stat-total">
+            <div class="stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+            <div class="stat-body">
+              <span class="stat-label">Total Members</span>
+              <strong class="stat-value" id="statTotal">0</strong>
+            </div>
+          </article>
+
+          <article class="stat-card stat-available">
+            <div class="stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+            </div>
+            <div class="stat-body">
+              <span class="stat-label">Available</span>
+              <strong class="stat-value" id="statAvailable">0</strong>
+            </div>
+          </article>
+
+          <article class="stat-card stat-unavailable">
+            <div class="stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="8" y1="12" x2="16" y2="12" />
+              </svg>
+            </div>
+            <div class="stat-body">
+              <span class="stat-label">Unavailable</span>
+              <strong class="stat-value" id="statUnavailable">0</strong>
+            </div>
+          </article>
+
+          <article class="stat-card stat-rate">
+            <div class="stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+              </svg>
+            </div>
+            <div class="stat-body">
+              <span class="stat-label">Availability Rate</span>
+              <strong class="stat-value" id="statRate">0%</strong>
+            </div>
+            <div class="stat-mini-track" aria-hidden="true">
+              <div class="stat-mini-fill" id="statProgressFill" style="width: 0%;"></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search, Filter & Team Directory -->
+    <section class="team-section" id="team">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Team Directory</h2>
+            <p class="section-desc">
+              Toggle availability to update the SQLite database through Flask in real time.
+            </p>
+          </div>
+          <span class="sync-badge" id="syncStatus">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <span id="syncText">Connecting to API...</span>
+          </span>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div class="controls-bar">
+          <div class="search-wrapper">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Search team members..."
+              aria-label="Search team members by name or role"
+              autocomplete="off"
+            />
+            <button
+              type="button"
+              class="search-clear"
+              id="searchClearBtn"
+              aria-label="Clear search"
+              hidden
+            >
+              &times;
+            </button>
+          </div>
+
+          <div class="filter-group" role="group" aria-label="Filter team members by availability">
+            <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">
+              All <span class="filter-count" id="countAll">0</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="available" aria-pressed="false">
+              Available <span class="filter-count" id="countAvailable">0</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="unavailable" aria-pressed="false">
+              Unavailable <span class="filter-count" id="countUnavailable">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Initial Load Error State -->
+        <div class="load-error" id="loadError" hidden role="alert">
+          <div class="load-error-icon" aria-hidden="true">!</div>
+          <div>
+            <h3>Unable to load team members</h3>
+            <p id="loadErrorText">Please make sure the Flask backend server is running and try again.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="retryLoadBtn">
+            Retry
+          </button>
+        </div>
+
+        <!-- Member Cards Grid -->
+        <div class="members-grid" id="membersGrid" aria-live="polite">
+          <!-- Loading Skeletons (replaced by live API data) -->
+          <div class="skeleton-card" aria-hidden="true"></div>
+          <div class="skeleton-card" aria-hidden="true"></div>
+          <div class="skeleton-card" aria-hidden="true"></div>
+          <div class="skeleton-card" aria-hidden="true"></div>
+        </div>
+
+        <!-- Empty Search/Filter State -->
+        <div class="empty-state" id="emptyState" hidden>
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              <line x1="8" y1="11" x2="14" y2="11" />
+            </svg>
+          </div>
+          <h3>No matching team members</h3>
+          <p>Try adjusting your search query or switching the availability filter.</p>
+          <button type="button" class="btn btn-primary btn-sm" id="clearFiltersBtn">
+            Clear Filters
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- API & Technical Architecture Section -->
+    <section class="tech-section" id="architecture">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">API &amp; Technical Architecture</h2>
+            <p class="section-desc">
+              Every toggle verifies persistence through the Flask REST API before updating the interface.
+            </p>
+          </div>
+        </div>
+
+        <div class="tech-grid">
+          <!-- API Endpoints Card -->
+          <div class="panel-card">
+            <h3 class="panel-title">API Endpoints</h3>
+            <p class="panel-subtitle">RESTful JSON endpoints backed by parameterized SQLite queries.</p>
+
+            <div class="endpoint-item">
+              <div class="endpoint-header">
+                <span class="method-badge method-get">GET</span>
+                <code class="endpoint-path">/members</code>
+              </div>
+              <p class="endpoint-desc">Returns all team members and their persisted availability states.</p>
+              <pre class="code-snippet"><code>{
+  "success": true,
+  "members": [
+    { "id": 1, "name": "Rithika", "role": "Full Stack Developer", "available": true }
+  ]
+}</code></pre>
+            </div>
+
+            <div class="endpoint-item">
+              <div class="endpoint-header">
+                <span class="method-badge method-patch">PATCH</span>
+                <code class="endpoint-path">/members/&lt;id&gt;</code>
+              </div>
+              <p class="endpoint-desc">Validates and updates a member's availability. Returns <code>404</code> if unknown or <code>400</code> on invalid input.</p>
+              <pre class="code-snippet"><code>// Request body
+{ "available": false }
+
+// Response (200 OK)
+{
+  "success": true,
+  "member": { "id": 1, "name": "Rithika", "role": "Full Stack Developer", "available": false }
+}</code></pre>
+            </div>
+          </div>
+
+          <!-- Architecture Flow Card -->
+          <div class="panel-card">
+            <h3 class="panel-title">Architecture</h3>
+            <p class="panel-subtitle">Server-as-source-of-truth request lifecycle for every availability update.</p>
+
+            <div class="arch-flow" aria-label="Architecture diagram: Frontend to JavaScript Fetch API to Flask REST API to SQLite Database">
+              <div class="arch-node arch-node-frontend">
+                <span class="arch-node-badge">UI Layer</span>
+                <strong>Frontend</strong>
+                <span class="arch-node-meta">HTML5 &bull; CSS3 &bull; Vanilla JS</span>
+              </div>
+
+              <div class="arch-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="4" x2="12" y2="19" />
+                  <polyline points="6 14 12 20 18 14" />
+                </svg>
+              </div>
+
+              <div class="arch-node arch-node-fetch">
+                <span class="arch-node-badge">Transport</span>
+                <strong>JavaScript Fetch API</strong>
+                <span class="arch-node-meta">Async GET &amp; PATCH JSON requests with rollback</span>
+              </div>
+
+              <div class="arch-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="4" x2="12" y2="19" />
+                  <polyline points="6 14 12 20 18 14" />
+                </svg>
+              </div>
+
+              <div class="arch-node arch-node-flask">
+                <span class="arch-node-badge">Backend</span>
+                <strong>Flask REST API</strong>
+                <span class="arch-node-meta">Strict validation &bull; HTTP status codes &bull; Error handlers</span>
+              </div>
+
+              <div class="arch-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="4" x2="12" y2="19" />
+                  <polyline points="6 14 12 20 18 14" />
+                </svg>
+              </div>
+
+              <div class="arch-node arch-node-db">
+                <span class="arch-node-badge">Persistence</span>
+                <strong>SQLite Database</strong>
+                <span class="arch-node-meta">instance/team.db &bull; Parameterized queries</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="footer-brand">TeamPulse – Team Availability Tracker</div>
+        <div class="footer-tech">
+          Built with: Python &bull; Flask &bull; SQLite &bull; JavaScript &bull; HTML &bull; CSS
+        </div>
+      </div>
+      <div class="footer-badge">Full-Stack Development Internship Project</div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
