@@ -41,6 +41,10 @@ def create_app(db_path: Optional[str] = None) -> Flask:
     def index():
         return render_template("index.html")
 
+    @app.route("/favicon.ico", methods=["GET"])
+    def favicon():
+        return "", 204
+
     # ------------------------------------------------------------------
     # REST API routes
     # ------------------------------------------------------------------
